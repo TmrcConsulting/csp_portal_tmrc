@@ -8,7 +8,9 @@ Microsoft CSP Partner Center dashboard built with **Next.js**, **React**, **shad
 - Side navigation (Dashboard, Customers)
 - Customers list — fetched from Partner Center API, displayed in a searchable/sortable table
 - Customer detail page — subscriptions/licenses with profile info
-- Login skipped for now (Round 2)
+- **Microsoft Entra ID sign-in** — login page, session management, protected routes
+
+See [docs/ENTRA_AUTH_SETUP.md](docs/ENTRA_AUTH_SETUP.md) for Azure portal configuration.
 
 ## Tech Stack
 
@@ -42,6 +44,8 @@ cp .env.example .env.local
 | `MS_CLIENT_ID`         | App registration client ID                       |
 | `MS_CLIENT_SECRET`     | App registration client secret                   |
 | `MS_SCOPE`             | `https://api.partnercenter.microsoft.com/.default` |
+| `AUTH_SECRET`          | Random secret for session encryption (`openssl rand -base64 32`) |
+| `AUTH_URL`             | App URL, e.g. `http://localhost:3000`            |
 | `DATABASE_URL`         | PostgreSQL connection string (optional)          |
 
 > **Note:** You also need to add your Partner Center account ID as a header for some operations. The tenant ID is found in Azure Portal → Microsoft Entra ID → Overview.
@@ -52,7 +56,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000) — you will be redirected to `/login` until signed in.
 
 ### 4. Database (optional)
 
@@ -89,6 +93,5 @@ src/
 
 ## Round 2 (planned)
 
-- Login / authentication
-- User management
+- User management (roles, access control)
 - PostgreSQL sync & caching layer

@@ -7,6 +7,71 @@ import type {
 } from "@/types/partner-center";
 
 export const EXPIRATION_WINDOWS: ExpirationWindow[] = [7, 30, 60];
+export const MAX_EXPIRATION_DISPLAY_DAYS = 60;
+
+export function expiringBadgeVariant(
+  days: number
+): "destructive" | "warning" | "secondary" | "outline" {
+  if (days < 0) return "secondary";
+  if (days <= 7) return "destructive";
+  if (days <= 30) return "warning";
+  if (days <= 60) return "secondary";
+  return "outline";
+}
+
+export function formatExpiringInLabel(days: number | null): string {
+  if (days === null) return "";
+  if (days < 0) return "Expired";
+  if (days === 0) return "Today";
+  if (days === 1) return "1 day";
+  return `${days} days`;
+}
+
+export function formatExpiringInDisplay(days: number | null): string {
+  return formatExpiringInLabel(days);
+}
+
+export function formatExpiringInExport(endDate: string): string {
+  return formatExpiringInLabel(getDaysUntilEnd(endDate));
+}
+
+export function matchesExpirationWindow(
+  item: { status: string; commitmentEndDate: string },
+  window: ExpirationWindow | "all"
+): boolean {
+  if (window === "all") return true;
+  if (item.status.toLowerCase() !== "active") return false;
+  const days = getDaysUntilEnd(item.commitmentEndDate);
+  if (days === null || days < 0) return false;
+  return days <= window;
+}
+
+export interface ExpirationWindowCounts {
+  within7: number;
+  within30: number;
+  within60: number;
+}
+
+export function countActiveExpiringSubscriptions(
+  items: Array<{ status: string; commitmentEndDate: string }>
+): ExpirationWindowCounts {
+  const counts: ExpirationWindowCounts = {
+    within7: 0,
+    within30: 0,
+    within60: 0,
+  };
+
+  for (const item of items) {
+    if (item.status.toLowerCase() !== "active") continue;
+    const days = getDaysUntilEnd(item.commitmentEndDate);
+    if (days === null || days < 0 || days > MAX_EXPIRATION_DISPLAY_DAYS) continue;
+    counts.within60++;
+    if (days <= 30) counts.within30++;
+    if (days <= 7) counts.within7++;
+  }
+
+  return counts;
+}
 
 export function getDaysUntilEnd(endDate: string, now = new Date()): number | null {
   if (!endDate) return null;
@@ -142,7 +207,7 @@ export function buildTickerMessages(summary: ExpirationSummary): string[] {
     const bucket = summary[key];
     if (bucket.seats > 0) {
       messages.push(
-        `${bucket.seats.toLocaleString()} license seats expiring within ${label} across ${bucket.customers} customer${bucket.customers === 1 ? "" : "s"}.`
+        `${bucket.seats.toLocaleString()} licenses expiring within ${label} across ${bucket.customers} customer${bucket.customers === 1 ? "" : "s"}.`
       );
     } else if (bucket.subscriptions > 0) {
       messages.push(

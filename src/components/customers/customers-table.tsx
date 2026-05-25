@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getInitials } from "@/lib/utils";
+import { downloadCsv } from "@/lib/export-csv";
 
 interface CustomersTableProps {
   customers: CustomerWithStats[];
@@ -148,8 +149,22 @@ export function CustomersTable({
   }
 
   function exportCsv() {
-    const rows = filteredCustomers.map((c) =>
+    downloadCsv(
+      "csp-customers.csv",
       [
+        "Company",
+        "Domain",
+        "TenantId",
+        "Contact",
+        "Email",
+        "Relationship",
+        "City",
+        "Country",
+        "Subscriptions",
+        "ActiveSubscriptions",
+        "TotalLicenses",
+      ],
+      filteredCustomers.map((c) => [
         c.companyName,
         c.domain,
         c.tenantId,
@@ -161,19 +176,8 @@ export function CustomersTable({
         c.subscriptionCount,
         c.activeSubscriptionCount,
         c.totalSeats,
-      ].join(",")
+      ])
     );
-    const csv = [
-      "Company,Domain,TenantId,Contact,Email,Relationship,City,Country,Subscriptions,ActiveLicenses,Seats",
-      ...rows,
-    ].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "csp-customers.csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   const showData = isReady;
@@ -241,11 +245,11 @@ export function CustomersTable({
               : "Loading customers & subscription data…"
           }
         />
-        <div className="table-scroll h-full min-h-[420px]">
-          <Table className="customers-table compact-table w-full min-w-[1100px]">
+        <div className="table-scroll table-scroll-both h-full min-h-[320px]">
+          <Table className="customers-table data-table compact-table sticky-table-head w-max min-w-full">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="min-w-[200px] text-left">
+                <TableHead className="text-left">
                   <SortBtn
                     label="Company Name"
                     active={sortKey === "companyName"}
@@ -253,7 +257,7 @@ export function CustomersTable({
                     onClick={() => toggleSort("companyName")}
                   />
                 </TableHead>
-                <TableHead className="min-w-[160px] text-left">
+                <TableHead className="text-left">
                   <SortBtn
                     label="Domain"
                     active={sortKey === "domain"}
@@ -261,10 +265,9 @@ export function CustomersTable({
                     onClick={() => toggleSort("domain")}
                   />
                 </TableHead>
-                <TableHead className="min-w-[280px] text-left">Tenant ID</TableHead>
-                <TableHead className="min-w-[130px] text-left">Contact Name</TableHead>
-                <TableHead className="min-w-[180px] text-left">Contact Email</TableHead>
-                <TableHead className="min-w-[110px] text-center">
+                <TableHead className="text-left">Contact Name</TableHead>
+                <TableHead className="text-left">Contact Email</TableHead>
+                <TableHead className="text-center">
                   <SortBtn
                     label="Relationship"
                     active={sortKey === "relationship"}
@@ -273,8 +276,8 @@ export function CustomersTable({
                     align="center"
                   />
                 </TableHead>
-                <TableHead className="min-w-[100px] text-left">City</TableHead>
-                <TableHead className="min-w-[90px] text-left">
+                <TableHead className="text-left">City</TableHead>
+                <TableHead className="text-left">
                   <SortBtn
                     label="Country"
                     active={sortKey === "country"}
@@ -282,7 +285,7 @@ export function CustomersTable({
                     onClick={() => toggleSort("country")}
                   />
                 </TableHead>
-                <TableHead className="min-w-[120px] text-right">
+                <TableHead className="text-right">
                   <SortBtn
                     label="Subscriptions"
                     active={sortKey === "subscriptionCount"}
@@ -291,24 +294,25 @@ export function CustomersTable({
                     align="right"
                   />
                 </TableHead>
-                <TableHead className="min-w-[110px] text-right">
+                <TableHead className="text-right">
                   <SortBtn
-                    label="Active Licenses"
+                    label="Active Subscriptions"
                     active={sortKey === "activeSubscriptionCount"}
                     asc={sortAsc}
                     onClick={() => toggleSort("activeSubscriptionCount")}
                     align="right"
                   />
                 </TableHead>
-                <TableHead className="min-w-[90px] text-right">
+                <TableHead className="text-right">
                   <SortBtn
-                    label="Total Seats"
+                    label="Total Licenses"
                     active={sortKey === "totalSeats"}
                     asc={sortAsc}
                     onClick={() => toggleSort("totalSeats")}
                     align="right"
                   />
                 </TableHead>
+                <TableHead className="text-left">Tenant ID</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,9 +349,6 @@ export function CustomersTable({
                     <TableCell className="text-muted-foreground text-left">
                       {customer.domain}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-left font-mono text-[10px]">
-                      {customer.tenantId}
-                    </TableCell>
                     <TableCell className="text-left">{customer.contactName}</TableCell>
                     <TableCell className="text-muted-foreground text-left">
                       {customer.contactEmail}
@@ -374,6 +375,9 @@ export function CustomersTable({
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums">
                       {customer.totalSeats}
+                    </TableCell>
+                    <TableCell className="cell-mono text-muted-foreground text-left">
+                      {customer.tenantId}
                     </TableCell>
                   </TableRow>
                 ))

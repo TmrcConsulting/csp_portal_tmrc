@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Armchair,
   Clock,
+  Package,
   RefreshCw,
   Tag,
   TrendingUp,
@@ -14,7 +15,6 @@ import {
 import {
   ActiveRateGauge,
   QuickLinksPanel,
-  RelationshipChart,
   SubscriptionStatusChart,
   TopCustomersChart,
 } from "@/components/dashboard/dashboard-charts";
@@ -122,21 +122,23 @@ export function DashboardClient() {
           square
         />
         <KpiCard
-          title="Active Licenses"
+          title="Active Subscriptions"
           value={stats.activeSubscriptions ?? 0}
           icon={Zap}
           loading={isRefreshing}
+          href="/subscriptions?status=active"
           accent="green"
           subtitle="Currently active"
           square
         />
         <KpiCard
-          title="Total Seats"
+          title="Total Licenses"
           value={stats.totalSeats ?? 0}
           icon={Armchair}
           loading={isRefreshing}
+          href="/subscriptions"
           accent="cyan"
-          subtitle="Licensed seats"
+          subtitle="Seats across all subscriptions"
           square
         />
         <KpiCard
@@ -162,7 +164,7 @@ export function DashboardClient() {
           accent="amber"
           subtitle={
             expirationSummary
-              ? `${expirationSummary.within7.customers} customers · 7 days`
+              ? `${expirationSummary.within7.customers} customers · licenses · 7 days`
               : "Active subs ending"
           }
           square
@@ -175,16 +177,19 @@ export function DashboardClient() {
           numericValue={expirationSummary?.within7.seats ?? 0}
           loading={isFullyLoading || isRefreshing}
           className="border-warning/20 bg-warning/5"
+          href="/expirations?window=7"
         />
         <MetricTile
           label="Expiring · 30 days"
           numericValue={expirationSummary?.within30.seats ?? 0}
           loading={isFullyLoading || isRefreshing}
+          href="/expirations?window=30"
         />
         <MetricTile
           label="Expiring · 60 days"
           numericValue={expirationSummary?.within60.seats ?? 0}
           loading={isFullyLoading || isRefreshing}
+          href="/expirations?window=60"
         />
       </section>
 
@@ -193,6 +198,7 @@ export function DashboardClient() {
           className="dashboard-card dashboard-stagger glass-card lg:col-span-2 rounded-xl border bg-gradient-to-br from-primary/10 via-card/80 to-card/80 p-5"
           style={{ "--delay": "200ms" } as React.CSSProperties}
         >
+          <Link href="/subscriptions" className="block transition-opacity hover:opacity-95">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">
@@ -211,7 +217,7 @@ export function DashboardClient() {
             </div>
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <MetricTile
-                label="Avg Seats"
+                label="Avg Licenses"
                 numericValue={avgSeats}
                 loading={isRefreshing}
               />
@@ -266,6 +272,7 @@ export function DashboardClient() {
                 })}
             </div>
           )}
+          </Link>
         </div>
 
         <ActiveRateGauge
@@ -275,13 +282,9 @@ export function DashboardClient() {
         />
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-2">
+      <section>
         <SubscriptionStatusChart
           data={stats.subscriptionsByStatus ?? {}}
-          loading={isRefreshing}
-        />
-        <RelationshipChart
-          data={stats.customersByRelationship ?? {}}
           loading={isRefreshing}
         />
       </section>
@@ -301,6 +304,12 @@ export function DashboardClient() {
           Data sourced from Microsoft Partner Center API
         </p>
         <div className="flex gap-2">
+          <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
+            <Link href="/subscriptions">
+              <Package className="size-3" />
+              Subscriptions
+            </Link>
+          </Button>
           <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
             <Link href="/customers">
               <Users className="size-3" />

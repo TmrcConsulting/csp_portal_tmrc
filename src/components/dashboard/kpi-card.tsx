@@ -95,6 +95,7 @@ interface MetricTileProps {
   loading?: boolean;
   numericValue?: number;
   className?: string;
+  href?: string;
 }
 
 export function MetricTile({
@@ -103,14 +104,10 @@ export function MetricTile({
   loading,
   numericValue,
   className,
+  href,
 }: MetricTileProps) {
-  return (
-    <div
-      className={cn(
-        "dashboard-card dashboard-stagger rounded-lg border bg-card/60 px-3 py-2.5",
-        className
-      )}
-    >
+  const content = (
+    <>
       <p className="text-muted-foreground text-[10px] uppercase tracking-wide">
         {label}
       </p>
@@ -123,6 +120,31 @@ export function MetricTile({
           value
         )}
       </p>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={cn(
+          "dashboard-card dashboard-stagger block rounded-lg border bg-card/60 px-3 py-2.5 transition-colors hover:bg-accent/40",
+          className
+        )}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "dashboard-card dashboard-stagger rounded-lg border bg-card/60 px-3 py-2.5",
+        className
+      )}
+    >
+      {content}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+// import { UserMenu } from "@/components/auth/user-menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -7,6 +8,7 @@ import {
   Clock,
   LayoutDashboard,
   Menu,
+  Package,
   Tag,
   Users,
   X,
@@ -21,6 +23,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 const navItems = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
   { title: "Customers", href: "/customers", icon: Users },
+  { title: "Subscriptions", href: "/subscriptions", icon: Package },
   { title: "Expirations", href: "/expirations?window=7", icon: Clock },
   { title: "Promotions", href: "/promotions", icon: Tag },
 ];
@@ -100,6 +103,7 @@ export function AppSidebar() {
         </div>
         <div className="flex items-center gap-1">
           <ThemeToggle />
+          {/* <UserMenu /> */}
           <Button
             variant="ghost"
             size="icon"

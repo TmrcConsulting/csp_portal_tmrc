@@ -83,7 +83,7 @@ export function SubscriptionStatusChart({
           Subscriptions by Status
         </CardTitle>
         <p className="text-muted-foreground text-xs">
-          {loading ? "Loading…" : `${total.toLocaleString()} total licenses`}
+          {loading ? "Loading…" : `${total.toLocaleString()} subscriptions`}
         </p>
       </CardHeader>
       <CardContent className="px-2 pb-4">
@@ -215,16 +215,16 @@ export function TopCustomersChart({ data, loading }: TopCustomersChartProps) {
     <Card className="dashboard-card dashboard-stagger glass-card border-0 py-0">
       <CardHeader className="px-4 pt-4 pb-0">
         <CardTitle className="text-sm font-semibold">
-          Top Customers by Seats
+          Top Customers by Licenses
         </CardTitle>
         <p className="text-muted-foreground text-xs">
-          Highest license seat allocation
+          Highest license allocation per tenant
         </p>
       </CardHeader>
       <CardContent className="px-2 pb-4">
         {loading || chartData.length === 0 ? (
           <div className="text-muted-foreground flex h-[240px] items-center justify-center text-xs">
-            {loading ? "Fetching data…" : "No seat data yet"}
+            {loading ? "Fetching data…" : "No license data yet"}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={240}>
@@ -245,7 +245,7 @@ export function TopCustomersChart({ data, loading }: TopCustomersChartProps) {
               <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.3 }} />
               <Bar
                 dataKey="seats"
-                name="Seats"
+                name="Licenses"
                 fill="#3b82f6"
                 radius={[0, 4, 4, 0]}
                 animationDuration={1000}
@@ -272,7 +272,7 @@ export function ActiveRateGauge({ active, total, loading }: ActiveRateGaugeProps
   return (
     <Card className="dashboard-card dashboard-stagger glass-card h-full border-0 py-0">
       <CardHeader className="px-4 pt-4 pb-0">
-        <CardTitle className="text-sm font-semibold">License Health</CardTitle>
+        <CardTitle className="text-sm font-semibold">Subscription Health</CardTitle>
         <p className="text-muted-foreground text-xs">Active vs total subscriptions</p>
       </CardHeader>
       <CardContent className="flex flex-col items-center justify-center px-4 pb-4 pt-2">
@@ -334,7 +334,9 @@ export function QuickLinksPanel() {
       </CardHeader>
       <CardContent className="grid gap-2 px-4 pb-4">
         {[
+          { href: "/subscriptions", label: "All Subscriptions", desc: "Customer + subscription view" },
           { href: "/customers", label: "All Customers", desc: "Browse tenant list" },
+          { href: "/expirations?window=7", label: "Expirations", desc: "Subs ending soon" },
           { href: "/promotions", label: "Promotions", desc: "NCE offers & discounts" },
         ].map((link) => (
           <a

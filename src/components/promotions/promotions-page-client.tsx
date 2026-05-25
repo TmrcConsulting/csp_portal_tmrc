@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, Download } from "lucide-react";
 import type { PromotionItem } from "@/types/partner-center";
 import { useClientPagination } from "@/hooks/use-client-pagination";
 import { appToast } from "@/lib/app-toast";
@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/utils";
+import { downloadCsv } from "@/lib/export-csv";
 
 const COUNTRIES = [
   { code: "PK", label: "Pakistan" },
@@ -133,6 +134,38 @@ export function PromotionsPageClient() {
 
   const isTableLoading = loading || refreshing;
 
+  function exportCsv() {
+    downloadCsv(
+      `csp-promotions-${country}-${segment}.csv`,
+      [
+        "Promotion",
+        "ID",
+        "Description",
+        "Discount",
+        "Min Seats",
+        "Max Seats",
+        "Start Date",
+        "End Date",
+        "Product Count",
+        "Products",
+        "Auto Apply",
+      ],
+      filtered.map((promo) => [
+        promo.name,
+        promo.id,
+        promo.description,
+        promo.discountPercent,
+        promo.minSeats,
+        promo.maxSeats,
+        promo.startDate,
+        promo.endDate,
+        promo.productCount,
+        promo.products,
+        promo.isAutoApplicable ? "Yes" : "No",
+      ])
+    );
+  }
+
   return (
     <div className="page-container page-enter space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -144,18 +177,29 @@ export function PromotionsPageClient() {
             {promotions.length} available
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs"
-          onClick={() =>
-            fetchPromotions(activeFiltersRef.current, { isRefresh: true })
-          }
-          disabled={isTableLoading}
-        >
-          <RefreshCw className={refreshing ? "size-3 animate-spin" : "size-3"} />
-          Refresh
-        </Button>
+        <div className="flex gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs"
+            onClick={() =>
+              fetchPromotions(activeFiltersRef.current, { isRefresh: true })
+            }
+            disabled={isTableLoading}
+          >
+            <RefreshCw className={refreshing ? "size-3 animate-spin" : "size-3"} />
+            Refresh
+          </Button>
+          <Button
+            size="sm"
+            className="h-8 text-xs"
+            onClick={exportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="size-3" />
+            Export ({filtered.length})
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -196,22 +240,22 @@ export function PromotionsPageClient() {
         </div>
       </div>
 
-      <div className="glass-card table-scroll relative min-h-[320px]">
+      <div className="glass-card table-scroll table-scroll-both max-h-[min(70vh,720px)] relative min-h-[320px]">
         <LoaderOverlay
           visible={isTableLoading}
           message={loading ? "Loading promotions…" : "Updating filters…"}
         />
-        <Table className="compact-table w-max min-w-full">
+        <Table className="data-table compact-table sticky-table-head w-max min-w-full">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="min-w-[220px]">Promotion</TableHead>
-              <TableHead className="min-w-[80px]">Discount</TableHead>
-              <TableHead className="min-w-[80px] text-right">Min Seats</TableHead>
-              <TableHead className="min-w-[80px] text-right">Max Seats</TableHead>
-              <TableHead className="min-w-[96px]">Start Date</TableHead>
-              <TableHead className="min-w-[96px]">End Date</TableHead>
-              <TableHead className="min-w-[140px]">Products</TableHead>
-              <TableHead className="min-w-[88px]">Auto Apply</TableHead>
+              <TableHead>Promotion</TableHead>
+              <TableHead>Discount</TableHead>
+              <TableHead className="text-right">Min Seats</TableHead>
+              <TableHead className="text-right">Max Seats</TableHead>
+              <TableHead>Start Date</TableHead>
+              <TableHead>End Date</TableHead>
+              <TableHead>Products</TableHead>
+              <TableHead>Auto Apply</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -230,12 +274,10 @@ export function PromotionsPageClient() {
               pagination.paginatedItems.map((promo) => (
                 <TableRow key={promo.id}>
                   <TableCell>
-                    <p className="max-w-[220px] truncate font-medium">{promo.name}</p>
-                    <p className="text-muted-foreground max-w-[220px] truncate text-[10px]">
-                      {promo.id}
-                    </p>
+                    <p className="font-medium">{promo.name}</p>
+                    <p className="text-muted-foreground text-[10px]">{promo.id}</p>
                     {promo.description !== "—" && (
-                      <p className="text-muted-foreground mt-0.5 max-w-[280px] truncate text-[10px]">
+                      <p className="text-muted-foreground mt-0.5 text-[10px]">
                         {promo.description}
                       </p>
                     )}
@@ -259,7 +301,7 @@ export function PromotionsPageClient() {
                   </TableCell>
                   <TableCell>
                     <span className="tabular-nums">{promo.productCount}</span>
-                    <p className="text-muted-foreground max-w-[160px] truncate text-[10px]">
+                    <p className="text-muted-foreground text-[10px]">
                       {promo.products}
                     </p>
                   </TableCell>

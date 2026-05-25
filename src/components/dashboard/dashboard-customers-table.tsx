@@ -69,7 +69,7 @@ export function DashboardCustomersTable({
               <TableHead>Rel.</TableHead>
               <TableHead className="text-right">Subs</TableHead>
               <TableHead className="text-right">Active</TableHead>
-              <TableHead className="text-right">Seats</TableHead>
+              <TableHead className="text-right">Licenses</TableHead>
               <TableHead className="w-8" />
             </TableRow>
           </TableHeader>

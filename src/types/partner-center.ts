@@ -154,6 +154,39 @@ export interface LicenseItem {
   isTrial: boolean;
   publisherName: string;
   orderId: string;
+  /** Seats assigned to users (Partner Center subscribedSkus consumedUnits) */
+  assignedSeats: number | null;
+  /** Unassigned seats available for assignment */
+  availableSeats: number | null;
+}
+
+export interface PartnerCenterSubscribedSku {
+  activeUnits?: number;
+  availableUnits?: number;
+  consumedUnits?: number;
+  totalUnits?: number;
+  capabilityStatus?: string;
+  productSku?: {
+    id?: string;
+    name?: string;
+    skuPartNumber?: string;
+    licenseGroupId?: string;
+  };
+}
+
+export interface PartnerCenterSubscribedSkusResponse {
+  totalCount?: number;
+  items: PartnerCenterSubscribedSku[];
+}
+
+export interface SubscribedSkuItem {
+  productSkuId: string;
+  productName: string;
+  skuPartNumber: string;
+  consumedUnits: number;
+  totalUnits: number;
+  availableUnits: number;
+  activeUnits: number;
 }
 
 export interface PartnerCenterPromotion {
@@ -251,6 +284,8 @@ export interface ExpiringSubscriptionItem {
   offerName: string;
   friendlyName: string;
   quantity: number;
+  status: string;
+  autoRenewEnabled: boolean;
   commitmentEndDate: string;
   daysRemaining: number;
 }
@@ -271,6 +306,38 @@ export interface ExpiringCustomerRow {
     commitmentEndDate: string;
     daysRemaining: number;
   }>;
+}
+
+export interface UnifiedSubscriptionRow {
+  customerId: string;
+  companyName: string;
+  domain: string;
+  tenantId: string;
+  relationship: string;
+  country: string;
+  city: string;
+  contactName: string;
+  contactEmail: string;
+  subscriptionId: string;
+  offerId: string;
+  offerName: string;
+  friendlyName: string;
+  productType: string;
+  quantity: number;
+  unitType: string;
+  status: string;
+  billingCycle: string;
+  billingType: string;
+  autoRenewEnabled: boolean;
+  effectiveStartDate: string;
+  commitmentStartDate: string;
+  commitmentEndDate: string;
+  creationDate: string;
+  contractType: string;
+  termDuration: string;
+  isTrial: boolean;
+  publisherName: string;
+  orderId: string;
 }
 
 export interface DashboardData {

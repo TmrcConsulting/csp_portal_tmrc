@@ -6,7 +6,6 @@ import {
 } from "@/lib/microsoft/partner-center-client";
 import {
   filterByWindow,
-  groupExpiringByCustomer,
 } from "@/lib/expiration-utils";
 import type { ExpirationWindow } from "@/types/partner-center";
 
@@ -39,13 +38,15 @@ export async function GET(request: Request) {
     }
 
     const filtered = filterByWindow(cached.expiringSubscriptions, window);
-    const customers = groupExpiringByCustomer(filtered);
+    const subscriptions = [...filtered].sort(
+      (a, b) => a.daysRemaining - b.daysRemaining
+    );
 
     return NextResponse.json({
       window,
       summary: cached.expirationSummary,
-      customers,
-      total: customers.length,
+      subscriptions,
+      total: subscriptions.length,
     });
   } catch (error) {
     const message =

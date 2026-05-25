@@ -201,23 +201,47 @@
   }
 
   .compact-table th {
-    @apply h-auto min-h-8 px-2.5 py-2 text-xs font-medium whitespace-nowrap normal-case tracking-normal;
+    @apply h-auto min-h-8 px-2.5 py-2 text-xs font-medium normal-case tracking-normal;
   }
 
   .compact-table td {
     @apply px-2.5 py-1.5 text-xs;
   }
 
+  .data-table th {
+    @apply whitespace-normal align-bottom;
+  }
+
+  .data-table td {
+    @apply align-top whitespace-normal break-words;
+  }
+
+  .data-table td.cell-mono {
+    @apply font-mono text-[10px] break-all;
+  }
+
   .table-scroll {
     @apply max-w-full overflow-x-auto overflow-y-hidden;
   }
 
-  .table-scroll::-webkit-scrollbar {
-    height: 6px;
+  .table-scroll-both {
+    @apply min-h-0 flex-1 overflow-auto;
   }
 
+  .table-scroll-both::-webkit-scrollbar,
+  .table-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .table-scroll-both::-webkit-scrollbar-thumb,
   .table-scroll::-webkit-scrollbar-thumb {
     @apply bg-border rounded-full;
+  }
+
+  .table-scroll-both::-webkit-scrollbar-track,
+  .table-scroll::-webkit-scrollbar-track {
+    @apply bg-muted/30 rounded-full;
   }
 
   .table-scroll-y {
@@ -234,6 +258,19 @@
   }
 
   .customers-table-wrap {
+    @apply relative flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+
+  .subscriptions-page {
+    @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+    min-height: calc(100dvh - 3rem);
+  }
+
+  .subscriptions-page .page-container {
+    @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+
+  .subscriptions-table-wrap {
     @apply relative flex min-h-0 flex-1 flex-col overflow-hidden;
   }
 

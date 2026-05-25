@@ -34,8 +34,8 @@ export function CustomersPageClient() {
         <h1 className="page-title">Customers</h1>
         <p className="page-subtitle">
           {isFullyLoading
-            ? "Syncing tenant profiles & license data from Partner Center…"
-            : `${customers.length} tenants · full profile, subscriptions & license seats`}
+            ? "Syncing tenant profiles & subscription data from Partner Center…"
+            : `${customers.length} tenants · subscriptions & license counts`}
         </p>
       </section>
 

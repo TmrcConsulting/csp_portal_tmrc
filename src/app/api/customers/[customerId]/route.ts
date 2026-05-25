@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   fetchCustomerById,
-  fetchCustomerSubscriptions,
+  fetchCustomerLicenses,
 } from "@/lib/microsoft/partner-center-client";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const { customerId } = await context.params;
     const [customer, licenses] = await Promise.all([
       fetchCustomerById(customerId),
-      fetchCustomerSubscriptions(customerId),
+      fetchCustomerLicenses(customerId),
     ]);
 
     return NextResponse.json({ customer, licenses });

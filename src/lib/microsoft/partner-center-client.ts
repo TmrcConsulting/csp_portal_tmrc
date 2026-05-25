@@ -16,11 +16,16 @@ import type {
   PartnerCenterCustomersResponse,
   PartnerCenterPromotion,
   PartnerCenterPromotionsResponse,
+  PartnerCenterSubscribedSku,
+  PartnerCenterSubscribedSkusResponse,
   PartnerCenterSubscription,
   PartnerCenterSubscriptionsResponse,
   PartnerCenterTokenResponse,
   PromotionItem,
+  SubscribedSkuItem,
+  UnifiedSubscriptionRow,
 } from "@/types/partner-center";
+import { enrichLicensesWithAssignment } from "@/lib/license-assignment-utils";
 const PARTNER_CENTER_BASE = "https://api.partnercenter.microsoft.com";
 const TOKEN_ENDPOINT = (tenantId: string) =>
   `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
@@ -42,6 +47,7 @@ let statsInflight: Promise<{
   >;
   expirationSummary: ExpirationSummary;
   expiringSubscriptions: ExpiringSubscriptionItem[];
+  allSubscriptions: UnifiedSubscriptionRow[];
 }> | null = null;
 
 export function invalidatePartnerServerCache() {
@@ -224,6 +230,8 @@ export function mapSubscriptionToLicense(
     isTrial: subscription.isTrial ?? false,
     publisherName: subscription.publisherName ?? "—",
     orderId: subscription.orderId ?? "—",
+    assignedSeats: null,
+    availableSeats: null,
   };
 }
 
@@ -423,6 +431,50 @@ export async function fetchCustomerSubscriptions(
   return (data.items ?? []).map(mapSubscriptionToLicense);
 }
 
+function mapSubscribedSku(item: PartnerCenterSubscribedSku): SubscribedSkuItem | null {
+  const productSkuId = item.productSku?.id;
+  if (!productSkuId) return null;
+
+  return {
+    productSkuId,
+    productName: item.productSku?.name ?? "—",
+    skuPartNumber: item.productSku?.skuPartNumber ?? "—",
+    consumedUnits: item.consumedUnits ?? 0,
+    totalUnits: item.totalUnits ?? 0,
+    availableUnits: item.availableUnits ?? 0,
+    activeUnits: item.activeUnits ?? 0,
+  };
+}
+
+export async function fetchCustomerSubscribedSkus(
+  customerId: string
+): Promise<SubscribedSkuItem[]> {
+  const data = await partnerFetch<PartnerCenterSubscribedSkusResponse>(
+    `/v1/customers/${customerId}/subscribedskus`
+  );
+
+  return (data.items ?? [])
+    .map(mapSubscribedSku)
+    .filter((sku): sku is SubscribedSkuItem => sku != null);
+}
+
+export async function fetchCustomerLicenses(
+  customerId: string
+): Promise<LicenseItem[]> {
+  const [licenses, skus] = await Promise.all([
+    fetchCustomerSubscriptions(customerId),
+    fetchCustomerSubscribedSkus(customerId).catch((error) => {
+      console.warn(
+        `Subscribed SKU lookup failed for ${customerId}:`,
+        error instanceof Error ? error.message : error
+      );
+      return [] as SubscribedSkuItem[];
+    }),
+  ]);
+
+  return enrichLicensesWithAssignment(licenses, skus);
+}
+
 async function fetchRawCustomerSubscriptions(
   customerId: string
 ): Promise<PartnerCenterSubscription[]> {
@@ -430,6 +482,49 @@ async function fetchRawCustomerSubscriptions(
     `/v1/customers/${customerId}/subscriptions`
   );
   return data.items ?? [];
+}
+
+export function mapSubscriptionToUnifiedRow(
+  customer: CustomerListItem,
+  subscription: PartnerCenterSubscription
+): UnifiedSubscriptionRow {
+  const license = mapSubscriptionToLicense(subscription);
+  return {
+    customerId: customer.id,
+    companyName: customer.companyName,
+    domain: customer.domain,
+    tenantId: customer.tenantId,
+    relationship: customer.relationship,
+    country: customer.country,
+    city: customer.city,
+    contactName: customer.contactName,
+    contactEmail: customer.contactEmail,
+    subscriptionId: license.id,
+    offerId: license.offerId,
+    offerName: license.offerName,
+    friendlyName: license.friendlyName,
+    productType: license.productType,
+    quantity: license.quantity,
+    unitType: license.unitType,
+    status: license.status,
+    billingCycle: license.billingCycle,
+    billingType: license.billingType,
+    autoRenewEnabled: license.autoRenewEnabled,
+    effectiveStartDate: license.effectiveStartDate,
+    commitmentStartDate: license.commitmentStartDate,
+    commitmentEndDate: license.commitmentEndDate,
+    creationDate: license.creationDate,
+    contractType: license.contractType,
+    termDuration: license.termDuration,
+    isTrial: license.isTrial,
+    publisherName: license.publisherName,
+    orderId: license.orderId,
+  };
+}
+
+export async function fetchAllSubscriptions(): Promise<UnifiedSubscriptionRow[]> {
+  const { allSubscriptions } = await fetchDashboardStats();
+  return allSubscriptions;
 }
 
 export async function fetchDashboardStats(): Promise<{
@@ -440,6 +535,7 @@ export async function fetchDashboardStats(): Promise<{
   >;
   expirationSummary: ExpirationSummary;
   expiringSubscriptions: ExpiringSubscriptionItem[];
+  allSubscriptions: UnifiedSubscriptionRow[];
 }> {
   if (statsCache && Date.now() - statsCache.at < SERVER_CACHE_TTL) {
     return statsCache.data;
@@ -467,6 +563,7 @@ async function fetchDashboardStatsUncached(): Promise<{
   >;
   expirationSummary: ExpirationSummary;
   expiringSubscriptions: ExpiringSubscriptionItem[];
+  allSubscriptions: UnifiedSubscriptionRow[];
 }> {
   const rawCustomers: PartnerCenterCustomer[] = [];
   let nextUri: string | undefined = "/v1/customers?size=200";
@@ -504,20 +601,12 @@ async function fetchDashboardStatsUncached(): Promise<{
     40
   );
 
-  const customerInfoMap = new Map(
-    rawCustomers.map((customer) => [
-      customer.id,
-      {
-        companyName:
-          customer.companyProfile?.companyName ??
-          customer.billingProfile?.companyName ??
-          "Unknown Company",
-        domain: customer.companyProfile?.domain ?? "—",
-      },
-    ])
+  const customerMap = new Map(
+    rawCustomers.map((customer) => [customer.id, mapCustomerToListItem(customer)])
   );
 
   const expiringSubscriptions: ExpiringSubscriptionItem[] = [];
+  const allSubscriptions: UnifiedSubscriptionRow[] = [];
 
   let totalPromotions = 0;
   try {
@@ -546,6 +635,12 @@ async function fetchDashboardStatsUncached(): Promise<{
       totalSubscriptions++;
       const status = (sub.status ?? "unknown").toLowerCase();
       subscriptionsByStatus[status] = (subscriptionsByStatus[status] ?? 0) + 1;
+
+      const customer = customerMap.get(customerId);
+      if (customer) {
+        allSubscriptions.push(mapSubscriptionToUnifiedRow(customer, sub));
+      }
+
       if (status === "active") {
         activeSubscriptions++;
         activeCount++;
@@ -558,15 +653,16 @@ async function fetchDashboardStatsUncached(): Promise<{
           daysRemaining <= 60 &&
           endDate
         ) {
-          const info = customerInfoMap.get(customerId);
           expiringSubscriptions.push({
             customerId,
-            companyName: info?.companyName ?? "Unknown Company",
-            domain: info?.domain ?? "—",
+            companyName: customer?.companyName ?? "Unknown Company",
+            domain: customer?.domain ?? "—",
             subscriptionId: sub.id,
             offerName: sub.offerName ?? "—",
             friendlyName: sub.friendlyName ?? sub.offerName ?? "—",
             quantity: sub.quantity ?? 0,
+            status: sub.status ?? "unknown",
+            autoRenewEnabled: sub.autoRenewEnabled ?? false,
             commitmentEndDate: endDate,
             daysRemaining,
           });
@@ -601,7 +697,13 @@ async function fetchDashboardStatsUncached(): Promise<{
 
   const expirationSummary = buildExpirationSummary(expiringSubscriptions);
 
-  return { stats, customerStats, expirationSummary, expiringSubscriptions };
+  allSubscriptions.sort((a, b) => {
+    const byCompany = a.companyName.localeCompare(b.companyName);
+    if (byCompany !== 0) return byCompany;
+    return a.friendlyName.localeCompare(b.friendlyName);
+  });
+
+  return { stats, customerStats, expirationSummary, expiringSubscriptions, allSubscriptions };
 }
 
 export async function fetchDashboardData(): Promise<DashboardData> {
