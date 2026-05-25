@@ -1,0 +1,22 @@
+---
+description: Restart Next.js dev server after code changes in this project
+alwaysApply: true
+---
+
+# Dev Server Restart (CSP Portal)
+
+After making code changes in this project, always restart the dev server before telling the user to test.
+
+## Restart steps (PowerShell)
+
+1. Kill any process on port 3000
+2. Delete `.next` cache if Internal Server Error or stale build issues occur
+3. Start fresh: `npm run dev -- -p 3000`
+
+```powershell
+Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue
+npm run dev -- -p 3000
+```
+
+App URL: http://localhost:3000
